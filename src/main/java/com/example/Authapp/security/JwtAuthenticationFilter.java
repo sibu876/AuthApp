@@ -38,7 +38,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String header = request.getHeader("Authorization");
 
         logger.info("Authorization Header :{}", header);
-        if(header != null && header.startsWith("Bearer")){
+        if(header != null && header.startsWith("Bearer ")){
             // first i will extract and validate then authenticate create and then set in security context
 
             String token = header.substring(7);
@@ -53,22 +53,23 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 }
 
                 Jws<Claims> parseid = jwtService.parse(token);
+
                 Claims payload = parseid.getPayload();
-                String uuid = payload.getId();
+                String uuid = payload.getSubject();
                 UUID userid = StringtoUUid.parseUUId(uuid);
 
                 userRepository.findById(userid).
                         ifPresent(user -> {
 
-                            if(!user.isEnable()){
-                                try{
-                                    filterChain.doFilter(request,response);
-                                }catch (IOException | ServletException e){
-                                    throw  new RuntimeException(e);
+                                    if(!user.isEnable()){
+                                        try{
+                                            filterChain.doFilter(request,response);
+                                        }catch (IOException | ServletException e){
+                                            throw  new RuntimeException(e);
 
-                                }
-                                return;
-                            }
+                                        }
+                                        return;
+                                    }
                                     List<GrantedAuthority> authorities = user.getRoleSetter() == null ? List.of() : user.getRoleSetter().stream()
                                             .map(role -> new SimpleGrantedAuthority(role.getName())).collect(Collectors.toList());
                                     UsernamePasswordAuthenticationToken authenticationToken = new UsernamePasswordAuthenticationToken(
@@ -79,9 +80,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                                     authenticationToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
 
                                     if(SecurityContextHolder.getContext().getAuthentication() == null)
-                                          SecurityContextHolder.getContext().setAuthentication(authenticationToken);
+                                        SecurityContextHolder.getContext().setAuthentication(authenticationToken);
                                 }
-                                );
+                        );
 
 
 
@@ -101,6 +102,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) throws ServletException {
-        return request.getRequestURI().startsWith("Auth/login");
+        return request.getRequestURI().startsWith("/Auth");
     }
 }

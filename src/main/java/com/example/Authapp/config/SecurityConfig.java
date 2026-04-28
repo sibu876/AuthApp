@@ -1,10 +1,12 @@
 package com.example.Authapp.config;
 
 
+import com.example.Authapp.dto.ApiError;
 import com.example.Authapp.security.JwtAuthenticationFilter;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
@@ -16,8 +18,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import tools.jackson.databind.ObjectMapper;
-
-import java.util.Map;
 
 @Configuration
 @EnableWebSecurity
@@ -41,14 +41,19 @@ public class SecurityConfig {
                    authorizeHttprequest.requestMatchers("/user/adduser").permitAll()
                            .requestMatchers("/Auth/register").permitAll()
                            .requestMatchers("/Auth/login").permitAll()
+//                           .requestMatchers("/error").permitAll()
                            .anyRequest().authenticated())
                    .exceptionHandling(ex->ex.authenticationEntryPoint((request, response, auth) -> {
                                 auth.printStackTrace();
                                response.setContentType("application/json");
                        String message = "unauthorized access " + auth.getMessage();
-                       Map<String, String> errormap = Map.of("message", message, "status", String.valueOf(401));
-                       String json = new ObjectMapper().writeValueAsString(errormap);
-                       response.getWriter().write(json);
+//                       Map<String, String> errormap = Map.of("message", message, "status", String.valueOf(401));
+
+                       var apiError = ApiError.of(HttpStatus.UNPROCESSABLE_CONTENT.value(), "Not Found", message, request.getRequestURI());
+
+
+                       var ojeectmapper = new ObjectMapper().writeValueAsString(apiError);
+                       response.getWriter().write(ojeectmapper);
 
 
                    }   ))

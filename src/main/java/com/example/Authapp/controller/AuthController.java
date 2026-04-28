@@ -4,7 +4,9 @@ package com.example.Authapp.controller;
 import com.example.Authapp.dto.LoginRequest;
 import com.example.Authapp.dto.TokenResponse;
 import com.example.Authapp.dto.Userdto;
+import com.example.Authapp.entity.RefreshToken;
 import com.example.Authapp.entity.User;
+import com.example.Authapp.repository.RefreshTokenRepository;
 import com.example.Authapp.repository.UserRepository;
 import com.example.Authapp.security.JwtService;
 import com.example.Authapp.service.impl.AuthServiceimpl;
@@ -22,6 +24,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.Instant;
+import java.util.UUID;
+
 @RestController
 @RequestMapping("/Auth")
 @AllArgsConstructor
@@ -32,6 +37,8 @@ public class AuthController {
     private final AuthenticationManager authenticationManager;
 
     private final UserRepository userRepository;
+
+    private RefreshTokenRepository refreshTokenRepository;
 
     private final JwtService jwtService;
 
@@ -45,8 +52,22 @@ public class AuthController {
             throw  new DisabledException("user is disable");
         }
 
+        String jti = UUID.randomUUID().toString();
+
+        var refreshTokenob = RefreshToken.builder()
+                .jti(jti)
+                .user(user)
+                .createdAt(Instant.now())
+                .expiredAt(Instant.now().plusSeconds(jwtService.getAccessTtlSeconds()))
+                .revoked(false)
+                .build();
+
+        refreshTokenRepository.save(refreshTokenob);
+
         String accessToken = jwtService.generateAccessToken(user);
-       TokenResponse tokenResponse =  TokenResponse.of(accessToken, "",jwtService.getAccessTtlSeconds(), modelMapper.map(user, Userdto.class));
+
+        String refreshToken = jwtService.generateRefreshToken(user,refreshTokenob.getJti());
+       TokenResponse tokenResponse =  TokenResponse.of(accessToken, refreshToken,jwtService.getAccessTtlSeconds(), modelMapper.map(user, Userdto.class));
         return ResponseEntity.ok(tokenResponse);
 
     }
