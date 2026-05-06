@@ -3,7 +3,8 @@ package com.example.Authapp.config;
 
 import com.example.Authapp.dto.ApiError;
 import com.example.Authapp.security.JwtAuthenticationFilter;
-import org.springframework.beans.factory.annotation.Autowired;
+import com.example.Authapp.security.OAuth2SuccessHandler;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
@@ -12,6 +13,7 @@ import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -21,10 +23,15 @@ import tools.jackson.databind.ObjectMapper;
 
 @Configuration
 @EnableWebSecurity
+@RequiredArgsConstructor
 public class SecurityConfig {
 
-    @Autowired
-    private JwtAuthenticationFilter jwtAuthenticationFilter;
+
+    private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final OAuth2SuccessHandler oAuth2SuccessHandler;
+
+
+
 
     @Bean
     public PasswordEncoder passwordgenr(){
@@ -41,8 +48,16 @@ public class SecurityConfig {
                    authorizeHttprequest.requestMatchers("/user/adduser").permitAll()
                            .requestMatchers("/Auth/register").permitAll()
                            .requestMatchers("/Auth/login").permitAll()
-//                           .requestMatchers("/error").permitAll()
+                           .requestMatchers("/Auth/refresh").permitAll()
+
+                           .requestMatchers("/Auth/logout").permitAll()
+                           .requestMatchers("/error").permitAll()
                            .anyRequest().authenticated())
+                   .oauth2Login(oauth2 ->
+                                oauth2.successHandler(oAuth2SuccessHandler)
+                                        .failureHandler(null)
+                           )
+                   .logout(AbstractHttpConfigurer::disable)
                    .exceptionHandling(ex->ex.authenticationEntryPoint((request, response, auth) -> {
                                 auth.printStackTrace();
                                response.setContentType("application/json");
